@@ -363,8 +363,7 @@ function EnhancedDispatch() {
     try {
       const selectedUnit = patrolUnits.find(unit => unit.id === dispatchData.unit)
       if (!selectedUnit) {
-        alert('Selected police unit not found. Please refresh and try again.')
-        return
+        throw new Error('Selected police unit not found. Please refresh and try again.')
       }
 
       const dispatchInfo = {
@@ -456,15 +455,20 @@ function EnhancedDispatch() {
       }
 
       await update(notificationRef, notificationData)
+      console.log('Notification created successfully')
 
       // Update local state
       setReports(prev => prev.filter(report => report.id !== selectedReport.id))
       handleCloseModal()
       
       alert(`Report dispatched successfully! ${selectedUnit.policeRank} ${selectedUnit.firstName} ${selectedUnit.lastName} has been notified.`)
+    } catch (error) {
+      console.error('Error creating notification:', error)
+      throw new Error(`Failed to create notification: ${error.message}`)
+    }
     } catch (err) {
       console.error('Error dispatching report:', err)
-      alert('Failed to dispatch report. Please try again.')
+      alert(err.message || 'Failed to dispatch report. Please try again.')
     } finally {
       setIsDispatching(false)
     }
@@ -507,15 +511,6 @@ function EnhancedDispatch() {
     }
   }
 
-<<<<<<< HEAD
-  // Manual cleanup function for testing
-  const handleCleanupData = async () => {
-    const confirmCleanup = window.confirm(
-      'This will delete all reports and SOS alerts outside Oct 20-22 date range and those without location data. Continue?'
-    )
-    
-    if (!confirmCleanup) return
-=======
   // Handle when police officer confirms an assignment
   const handleOfficerConfirm = async (dispatch) => {
     console.log('Officer confirmation triggered for:', dispatch)
