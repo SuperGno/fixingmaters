@@ -1157,9 +1157,9 @@ function Analytics() {
           <AnalyticsDashboard />
         </div>
 
-         {/* Interactive Crime Heatmap */}
-         <div className="heatmap-section">
-           <div className="heatmap-header">
+        {/* Interactive Crime Heatmap */}
+        <div className="heatmap-section">
+          <div className="heatmap-header">
              <h3>Crime Heatmap</h3>
              
              {/* Loading state for heatmap */}
@@ -1220,18 +1220,30 @@ function Analytics() {
                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                  <div style={{ padding: '0.75rem', background: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
                    <strong style={{ color: '#1e293b' }}>Total Reports:</strong> {reports.length}
-            {error && (
-              <div style={{ 
-                marginTop: '1rem', 
-                padding: '1rem', 
-                background: '#fef2f2', 
-                borderRadius: '8px', 
-                border: '1px solid #ef4444',
-                color: '#dc2626'
-              }}>
-                <strong>Error:</strong> {error}
-              </div>
-            )}
+                 </div>
+                 <div style={{ padding: '0.75rem', background: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                   <strong style={{ color: '#1e293b' }}>Filtered Reports:</strong> {getFilteredReports().length}
+                 </div>
+                 <div style={{ padding: '0.75rem', background: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                   <strong style={{ color: '#1e293b' }}>Heatmap Points:</strong> {createHeatmapData().length}
+                 </div>
+                 <div style={{ padding: '0.75rem', background: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+                   <strong style={{ color: '#1e293b' }}>With Location:</strong> {reports.filter(r => r.location?.latitude && r.location?.longitude).length}
+                 </div>
+               </div>
+               
+               {error && (
+                 <div style={{ 
+                   marginTop: '1rem', 
+                   padding: '1rem', 
+                   background: '#fef2f2', 
+                   borderRadius: '8px', 
+                   border: '1px solid #ef4444',
+                   color: '#dc2626'
+                 }}>
+                   <strong>Error:</strong> {error}
+                 </div>
+               )}
             
             {/* Real-time Data Status */}
             <div style={{ 
@@ -1647,9 +1659,9 @@ function Analytics() {
                 </div>
 
               </div>
-           </div>
-         </div>
-
+            </div>
+          </div>
+        </div>
 
       </div>
     </div>

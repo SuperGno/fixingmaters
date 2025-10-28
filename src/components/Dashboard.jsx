@@ -16,6 +16,7 @@ function Dashboard({ onNavigateToReport }) {
   const [currentPageModerate, setCurrentPageModerate] = useState(1);
   const [currentPageLow, setCurrentPageLow] = useState(1);
   const [recentSubmissions, setRecentSubmissions] = useState([]);
+  const [smartWatchSOSAlerts, setSmartWatchSOSAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [highlightedReportId, setHighlightedReportId] = useState(null);
@@ -54,7 +55,6 @@ function Dashboard({ onNavigateToReport }) {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [selectedReport, setSelectedReport] = useState(null);
   const [updating, setUpdating] = useState(false);
-  const [activeFilter, setActiveFilter] = useState(null);
   const itemsPerPage = 5;
   
   // WebRTC Call State
