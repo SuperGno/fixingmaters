@@ -378,23 +378,68 @@ function EnhancedDispatch() {
         dispatchedBy: 'admin@e-responde.com'
       }
 
-      // Update the crime report
-      const reportRef = ref(realtimeDb, `civilian/civilian crime reports/${selectedReport.id}`)
-      await update(reportRef, {
-        status: 'Dispatched',
-        dispatchInfo: dispatchInfo
-      })
-      
-      // Create notification for the dispatched police officer
-      const notificationId = `dispatch_${selectedReport.id}_${Date.now()}`
-      const notificationRef = ref(realtimeDb, `police/notifications/${selectedUnit.id}/${notificationId}`)
-      
-      const notificationData = {
-        id: notificationId,
-        type: 'dispatch_assignment',
-        title: 'New Dispatch Assignment',
-        message: `You have been assigned to respond to a ${selectedReport.crimeType || 'emergency'} report.`,
-        reportId: selectedReport.id,
+      console.log('Dispatch info created:', dispatchInfo)
+
+      // Update the crime report status to Assigned (waiting for officer confirmation)
+      try {
+        console.log('Updating crime report...', selectedReport.id)
+        const reportRef = ref(realtimeDb, `civilian/civilian crime reports/${selectedReport.id}`)
+        await update(reportRef, {
+          status: 'Assigned',
+          dispatchInfo: dispatchInfo,
+          assignmentStatus: 'Pending Confirmation'
+        })
+        console.log('Crime report updated successfully')
+      } catch (error) {
+        console.error('Error updating crime report:', error)
+        throw new Error(`Failed to update crime report: ${error.message}`)
+      }
+
+      // Update officer status to Standby when assigned (waiting for confirmation)
+      try {
+        console.log('Updating officer status to Standby...', dispatchData.unit)
+        const officerRef = ref(realtimeDb, `police/police account/${dispatchData.unit}`)
+        await update(officerRef, {
+          status: 'Standby'
+        })
+        console.log('Officer status updated to Standby successfully')
+      } catch (error) {
+        console.error('Error updating officer status:', error)
+        throw new Error(`Failed to update officer status: ${error.message}`)
+      }
+
+      // Update the officer's current assignment
+      try {
+        console.log('Updating officer current assignment...')
+        const currentAssignmentRef = ref(realtimeDb, `police/police account/${dispatchData.unit}/currentAssignment`)
+        const currentAssignmentData = {
+          reportId: selectedReport.id,
+          incidentType: selectedReport.crimeType || 'Emergency',
+          incidentLocation: selectedReport.location?.address || 'Location not available',
+          assignedAt: new Date().toISOString(),
+          description: selectedReport.description || 'No description provided',
+          assignmentStatus: 'Pending Confirmation',
+          requiresMobileConfirmation: true
+        }
+        await update(currentAssignmentRef, currentAssignmentData)
+        console.log('Officer current assignment updated successfully')
+      } catch (error) {
+        console.error('Error updating officer current assignment:', error)
+        throw new Error(`Failed to update officer current assignment: ${error.message}`)
+      }
+
+      // Create notification for the dispatched officer
+      try {
+        console.log('Creating notification...')
+        const notificationId = `dispatch_${selectedReport.id}_${Date.now()}`
+        const notificationRef = ref(realtimeDb, `police/notifications/${dispatchData.unit}/${notificationId}`)
+        
+        const notificationData = {
+          id: notificationId,
+          type: 'dispatch_assignment',
+          title: 'New Dispatch Assignment - Confirmation Required',
+          message: `You have been assigned to respond to a ${selectedReport.crimeType || 'emergency'} report. Please confirm your acceptance in the mobile app.`,
+          reportId: selectedReport.id,
         reportDetails: {
           crimeType: selectedReport.crimeType || 'Emergency',
           location: selectedReport.location?.address || 'Location not available',
@@ -455,11 +500,179 @@ function EnhancedDispatch() {
       return "status-received";
     } else if (normalizedStatus === "dispatched") {
       return "status-dispatched";
+    } else if (normalizedStatus === "assigned") {
+      return "status-assigned";
     } else {
       return "status-pending";
     }
   }
 
+<<<<<<< HEAD
+  // Manual cleanup function for testing
+  const handleCleanupData = async () => {
+    const confirmCleanup = window.confirm(
+      'This will delete all reports and SOS alerts outside Oct 20-22 date range and those without location data. Continue?'
+    )
+    
+    if (!confirmCleanup) return
+=======
+  // Handle when police officer confirms an assignment
+  const handleOfficerConfirm = async (dispatch) => {
+    console.log('Officer confirmation triggered for:', dispatch)
+    
+    if (!dispatch.assignedOfficer) {
+      alert('No officer information available for this dispatch')
+      return
+    }
+
+    try {
+      console.log('Updating officer status to Dispatched after confirmation...')
+      // Update officer status to Dispatched after confirmation
+      const officerRef = ref(realtimeDb, `police/police account/${dispatch.assignedOfficer.id}`)
+      await update(officerRef, {
+        status: 'Dispatched',
+        currentAssignment: {
+          ...dispatch.currentAssignment,
+          confirmedAt: new Date().toISOString(),
+          assignmentStatus: 'Confirmed'
+        }
+      })
+      console.log('Officer status updated to Dispatched successfully')
+
+      console.log('Updating report status to Dispatched after confirmation...')
+      // Update report status to Dispatched after officer confirmation
+      const reportRef = ref(realtimeDb, `civilian/civilian crime reports/${dispatch.id}`)
+      await update(reportRef, {
+        status: 'Dispatched',
+        assignmentStatus: 'Confirmed',
+        confirmedAt: new Date().toISOString()
+      })
+      console.log('Report status updated to Dispatched successfully')
+
+      // Update dispatch record to show confirmed status
+      const dispatchRef = ref(realtimeDb, `dispatches/${dispatch.dispatchId}`)
+      await update(dispatchRef, {
+        status: 'Confirmed',
+        confirmedAt: new Date().toISOString(),
+        confirmedBy: dispatch.assignedOfficer.name
+      })
+
+      // Create notification for admin about the confirmation
+      const adminNotificationId = `confirm_${dispatch.id}_${Date.now()}`
+      const adminNotificationRef = ref(realtimeDb, `admin/notifications/${adminNotificationId}`)
+      
+      const adminNotificationData = {
+        id: adminNotificationId,
+        type: 'assignment_confirmed',
+        title: 'Assignment Confirmed',
+        message: `Officer ${dispatch.assignedOfficer.name} has confirmed the assignment for ${dispatch.crimeType || 'emergency'} report.`,
+        reportId: dispatch.id,
+        reportDetails: {
+          crimeType: dispatch.crimeType || 'Emergency',
+          location: dispatch.location?.address || 'Location not available',
+          reporterName: dispatch.reporterName || 'Anonymous',
+          description: dispatch.description || 'No description provided'
+        },
+        confirmedOfficer: {
+          id: dispatch.assignedOfficer.id,
+          name: dispatch.assignedOfficer.name,
+          email: dispatch.assignedOfficer.email
+        },
+        createdAt: new Date().toISOString(),
+        isRead: false,
+        isActive: true
+      }
+
+      await update(adminNotificationRef, adminNotificationData)
+      console.log('Admin notification created successfully')
+
+      alert(`Officer ${dispatch.assignedOfficer.name} has confirmed the assignment. The report status is now Dispatched.`)
+      
+      // Refresh data to show updated status
+      await fetchData()
+
+    } catch (error) {
+      console.error('Error processing officer confirmation:', error)
+      alert('Failed to process officer confirmation. Please try again.')
+    }
+  }
+
+  // Handle when police officer declines an assignment
+  const handleOfficerDecline = async (dispatch) => {
+    console.log('Officer decline triggered for:', dispatch)
+    
+    try {
+      console.log('Updating officer status after decline...')
+      // Update officer status back to Available and clear assignment
+      const officerRef = ref(realtimeDb, `police/police account/${dispatch.assignedOfficer.id}`)
+      await update(officerRef, {
+        status: 'Available',
+        currentAssignment: null
+      })
+      console.log('Officer status updated successfully')
+
+      console.log('Updating report status back to Pending...')
+      // Update report status back to Pending so it can be reassigned
+      const reportRef = ref(realtimeDb, `civilian/civilian crime reports/${dispatch.id}`)
+      await update(reportRef, {
+        status: 'Pending',
+        dispatchInfo: null,
+        assignmentStatus: null,
+        assignmentDeclined: {
+          declinedBy: dispatch.assignedOfficer.name,
+          declinedAt: new Date().toISOString(),
+          reason: 'Officer declined assignment'
+        }
+      })
+      console.log('Report status updated successfully')
+
+      // Update dispatch record to show declined status
+      const dispatchRef = ref(realtimeDb, `dispatches/${dispatch.dispatchId}`)
+      await update(dispatchRef, {
+        status: 'Declined',
+        declinedAt: new Date().toISOString(),
+        declinedBy: dispatch.assignedOfficer.name
+      })
+
+      // Create notification for admin about the decline
+      const adminNotificationId = `decline_${dispatch.id}_${Date.now()}`
+      const adminNotificationRef = ref(realtimeDb, `admin/notifications/${adminNotificationId}`)
+      
+      const adminNotificationData = {
+        id: adminNotificationId,
+        type: 'assignment_declined',
+        title: 'Assignment Declined',
+        message: `Officer ${dispatch.assignedOfficer.name} has declined the assignment for ${dispatch.crimeType || 'emergency'} report. The report is now back to Pending status and can be reassigned.`,
+        reportId: dispatch.id,
+        reportDetails: {
+          crimeType: dispatch.crimeType || 'Emergency',
+          location: dispatch.location?.address || 'Location not available',
+          reporterName: dispatch.reporterName || 'Anonymous',
+          description: dispatch.description || 'No description provided'
+        },
+        declinedOfficer: {
+          id: dispatch.assignedOfficer.id,
+          name: dispatch.assignedOfficer.name,
+          email: dispatch.assignedOfficer.email
+        },
+        createdAt: new Date().toISOString(),
+        isRead: false,
+        isActive: true
+      }
+
+      await update(adminNotificationRef, adminNotificationData)
+
+      alert(`Officer ${dispatch.assignedOfficer.name} has declined the assignment. The report is now back to Pending status and can be reassigned to another officer.`)
+      
+      // Refresh data to show updated status
+      await fetchData()
+
+    } catch (error) {
+      console.error('Error processing officer decline:', error)
+      alert('Failed to process officer decline. Please try again.')
+    }
+  }
+    
   // Manual cleanup function for testing
   const handleCleanupData = async () => {
     const confirmCleanup = window.confirm(
